@@ -17,9 +17,9 @@ if os.path.exists(MODEL_PATH):
         print(f"Error loading model: {e}")
 
 # Features expected by AdaBoost Classifier (10 Features):
-# 1. Age, 2. Gender (1=Male, 0=Female), 3. Tenure, 4. Usage Frequency
-# 5. Support Calls, 6. Payment Delay, 7. Subscription Type (0=Basic, 1=Standard, 2=Premium)
-# 8. Contract Length (0=Monthly, 1=Quarterly, 2=Annual), 9. Total Spend, 10. Last Interaction
+# 1. Age, 2. Gender (1=Male, 0=Female), 3. Tenure, 4. Usage Frequency,
+# 5. Support Calls, 6. Payment Delay, 7. Subscription Type, 8. Contract Length, 
+# 9. Total Spend, 10. Last Interaction
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -27,89 +27,96 @@ HTML_TEMPLATE = """
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Customer Churn Predictor</title>
-    <!-- Font Awesome Icons -->
+    <title>AI Churn Prediction Dashboard</title>
+    <!-- Icons & Fonts -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Chart.js for Visualizations -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
         :root {
-            --bg-primary: #0f172a;
-            --bg-card: rgba(30, 41, 59, 0.7);
-            --border-color: rgba(255, 255, 255, 0.1);
-            --accent-glow: #6366f1;
-            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --danger: #ef4444;
+            --bg-dark: #030712;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --border: rgba(255, 255, 255, 0.08);
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.4);
+            --accent: #a855f7;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --danger: #f43f5e;
+            --danger-bg: rgba(244, 63, 94, 0.15);
             --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.15);
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
         }
 
         body {
-            background-color: var(--bg-primary);
+            background-color: var(--bg-dark);
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
             padding: 2rem 1rem;
-            overflow-x: hidden;
             position: relative;
+            overflow-x: hidden;
         }
 
-        /* Animated Background Gradients */
-        body::before, body::after {
-            content: '';
+        /* Ambient Glowing Background Animation */
+        .glow-orb {
             position: absolute;
-            width: 350px;
-            height: 350px;
             border-radius: 50%;
-            filter: blur(120px);
+            filter: blur(140px);
             z-index: -1;
-            animation: pulse 8s infinite alternate ease-in-out;
-        }
-        body::before {
-            top: 5%;
-            left: 10%;
-            background: rgba(99, 102, 241, 0.35);
-        }
-        body::after {
-            bottom: 5%;
-            right: 10%;
-            background: rgba(168, 85, 247, 0.35);
-            animation-delay: -4s;
+            animation: float 10s infinite alternate ease-in-out;
+            pointer-events: none;
         }
 
-        @keyframes pulse {
-            0% { transform: scale(1) translate(0, 0); }
-            100% { transform: scale(1.2) translate(30px, -30px); }
+        .glow-orb-1 {
+            width: 450px;
+            height: 450px;
+            top: -10%;
+            left: -10%;
+            background: rgba(99, 102, 241, 0.25);
         }
 
-        .container {
+        .glow-orb-2 {
+            width: 400px;
+            height: 400px;
+            bottom: -10%;
+            right: -10%;
+            background: rgba(168, 85, 247, 0.25);
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, 40px) scale(1.15); }
+        }
+
+        /* Dashboard Container */
+        .dashboard {
             width: 100%;
-            max-width: 1100px;
-            background: var(--bg-card);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--border-color);
-            border-radius: 24px;
+            max-width: 1180px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 28px;
             padding: 2.5rem;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-            animation: fadeIn 0.8s ease-out;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -118,285 +125,326 @@ HTML_TEMPLATE = """
             margin-bottom: 2.5rem;
         }
 
+        header .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 20px;
+            color: #818cf8;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.8rem;
+            text-transform: uppercase;
+        }
+
         header h1 {
-            font-size: 2.2rem;
+            font-size: 2.5rem;
             font-weight: 700;
-            background: var(--accent-gradient);
+            background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
         }
 
-        header p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-        }
-
-        .main-layout {
+        .layout-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1.2fr 0.8fr;
             gap: 2.5rem;
         }
 
-        @media (max-width: 900px) {
-            .main-layout { grid-template-columns: 1fr; }
+        @media (max-width: 960px) {
+            .layout-grid { grid-template-columns: 1fr; }
         }
 
-        /* Form Styles */
-        .form-grid {
+        /* Form Controls */
+        .form-section {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 1.2rem;
+            gap: 1.25rem;
         }
 
-        .input-group {
+        .field-group {
             display: flex;
             flex-direction: column;
             gap: 0.4rem;
         }
 
-        .input-group label {
-            font-size: 0.85rem;
-            font-weight: 500;
+        .field-group label {
+            font-size: 0.825rem;
+            font-weight: 600;
             color: var(--text-muted);
             display: flex;
+            justify-content: space-between;
             align-items: center;
-            gap: 0.4rem;
         }
 
-        .input-group label i {
+        .field-group label span.val-display {
             color: #818cf8;
+            font-weight: 700;
         }
 
-        .input-group input, .input-group select {
+        .input-control {
             width: 100%;
             padding: 0.75rem 1rem;
+            background: rgba(3, 7, 18, 0.6);
+            border: 1px solid var(--border);
             border-radius: 12px;
-            border: 1px solid var(--border-color);
-            background: rgba(15, 23, 42, 0.6);
             color: var(--text-main);
-            font-size: 0.95rem;
-            transition: all 0.3s ease;
+            font-size: 0.9rem;
             outline: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        .input-group input:focus, .input-group select:focus {
-            border-color: #818cf8;
-            box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+        .input-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+        }
+
+        input[type="range"] {
+            accent-color: var(--primary);
+            cursor: pointer;
+            height: 6px;
         }
 
         .submit-btn {
             grid-column: span 2;
-            padding: 0.9rem;
-            margin-top: 0.8rem;
+            padding: 1rem;
+            margin-top: 0.5rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
             border: none;
-            border-radius: 12px;
-            background: var(--accent-gradient);
+            border-radius: 14px;
             color: white;
             font-size: 1rem;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s ease;
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: 0.5rem;
-            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+            gap: 0.6rem;
+            box-shadow: 0 10px 25px -5px var(--primary-glow);
+            transition: all 0.3s ease;
         }
 
         .submit-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 15px 25px rgba(99, 102, 241, 0.5);
+            box-shadow: 0 15px 30px -5px rgba(168, 85, 247, 0.5);
         }
 
-        /* Result & Visualizations Section */
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Analytics Side Card */
         .analytics-card {
-            background: rgba(15, 23, 42, 0.4);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 1.5rem;
+            background: rgba(3, 7, 18, 0.4);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
-            min-height: 380px;
             position: relative;
+            min-height: 420px;
         }
 
-        .placeholder-text {
+        .empty-state {
             color: var(--text-muted);
-            font-size: 0.95rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
         }
 
-        .result-badge {
-            font-size: 1.5rem;
-            font-weight: 700;
-            padding: 0.6rem 1.8rem;
-            border-radius: 30px;
-            margin-bottom: 1.5rem;
-            animation: bounceIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        .empty-state i {
+            font-size: 3.5rem;
+            color: #374151;
+        }
+
+        .result-container {
+            width: 100%;
             display: none;
+            animation: fadeIn 0.5s ease-out;
         }
 
-        @keyframes bounceIn {
-            0% { transform: scale(0.3); opacity: 0; }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); opacity: 1; }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
 
-        .result-badge.churn {
-            background: rgba(239, 68, 68, 0.2);
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.75rem 1.75rem;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-badge.churn {
+            background: var(--danger-bg);
             color: var(--danger);
             border: 1px solid var(--danger);
         }
 
-        .result-badge.retain {
-            background: rgba(16, 185, 129, 0.2);
+        .status-badge.retain {
+            background: var(--success-bg);
             color: var(--success);
             border: 1px solid var(--success);
         }
 
-        .chart-container {
-            width: 100%;
-            max-width: 280px;
-            height: 220px;
+        .chart-box {
             position: relative;
-            display: none;
+            width: 100%;
+            max-width: 260px;
+            height: 240px;
+            margin: 0 auto;
         }
 
         /* Loading Spinner */
-        .spinner {
+        .loader {
             display: none;
-            width: 40px;
-            height: 40px;
-            border: 4px solid rgba(255,255,255,0.1);
-            border-left-color: #818cf8;
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: var(--primary);
             border-radius: 50%;
-            animation: spin 1s linear infinite;
+            animation: spin 0.8s linear infinite;
         }
 
         @keyframes spin {
-            100% { transform: rotate(360deg); }
+            to { transform: rotate(360deg); }
         }
     </style>
 </head>
 <body>
 
-    <div class="container">
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+
+    <div class="dashboard">
         <header>
-            <h1><i class="fa-solid fa-chart-line"></i> Customer Churn Intelligence</h1>
-            <p>AdaBoost Classifier ML Model Deployment</p>
+            <div class="badge"><i class="fa-solid fa-bolt"></i> ML Powered Analytics</div>
+            <h1>Customer Churn Intelligence</h1>
         </header>
 
-        <div class="main-layout">
-            <!-- Form Section -->
-            <form id="predictionForm">
-                <div class="form-grid">
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-user"></i> Age</label>
-                        <input type="number" id="age" value="35" min="18" max="100" required>
+        <div class="layout-grid">
+            <!-- Form Input Panel -->
+            <form id="churnForm">
+                <div class="form-section">
+                    <div class="field-group">
+                        <label>Age <span class="val-display" id="ageVal">35</span></label>
+                        <input type="range" class="input-control" id="age" min="18" max="100" value="35" oninput="updateVal('age', 'ageVal')">
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-venus-mars"></i> Gender</label>
-                        <select id="gender">
+                    <div class="field-group">
+                        <label>Gender</label>
+                        <select class="input-control" id="gender">
                             <option value="1">Male</option>
                             <option value="0">Female</option>
                         </select>
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-calendar"></i> Tenure (Months)</label>
-                        <input type="number" id="tenure" value="12" min="0" required>
+                    <div class="field-group">
+                        <label>Tenure (Months) <span class="val-display" id="tenureVal">12</span></label>
+                        <input type="range" class="input-control" id="tenure" min="0" max="72" value="12" oninput="updateVal('tenure', 'tenureVal')">
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-rotate-right"></i> Usage Frequency</label>
-                        <input type="number" id="usage" value="15" min="0" required>
+                    <div class="field-group">
+                        <label>Usage Frequency <span class="val-display" id="usageVal">15</span></label>
+                        <input type="range" class="input-control" id="usage" min="0" max="30" value="15" oninput="updateVal('usage', 'usageVal')">
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-headset"></i> Support Calls</label>
-                        <input type="number" id="support" value="2" min="0" required>
+                    <div class="field-group">
+                        <label>Support Calls <span class="val-display" id="supportVal">2</span></label>
+                        <input type="range" class="input-control" id="support" min="0" max="10" value="2" oninput="updateVal('support', 'supportVal')">
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-clock-rotate-left"></i> Payment Delay (Days)</label>
-                        <input type="number" id="delay" value="3" min="0" required>
+                    <div class="field-group">
+                        <label>Payment Delay (Days) <span class="val-display" id="delayVal">3</span></label>
+                        <input type="range" class="input-control" id="delay" min="0" max="30" value="3" oninput="updateVal('delay', 'delayVal')">
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-tags"></i> Subscription Type</label>
-                        <select id="subscription">
+                    <div class="field-group">
+                        <label>Subscription Type</label>
+                        <select class="input-control" id="subscription">
                             <option value="0">Basic</option>
                             <option value="1" selected>Standard</option>
                             <option value="2">Premium</option>
                         </select>
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-file-contract"></i> Contract Length</label>
-                        <select id="contract">
+                    <div class="field-group">
+                        <label>Contract Length</label>
+                        <select class="input-control" id="contract">
                             <option value="0">Monthly</option>
                             <option value="1" selected>Quarterly</option>
                             <option value="2">Annual</option>
                         </select>
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-dollar-sign"></i> Total Spend ($)</label>
-                        <input type="number" id="spend" value="500" step="0.01" min="0" required>
+                    <div class="field-group">
+                        <label>Total Spend ($)</label>
+                        <input type="number" class="input-control" id="spend" value="500" step="10" min="0" required>
                     </div>
 
-                    <div class="input-group">
-                        <label><i class="fa-solid fa-handshake"></i> Last Interaction (Days)</label>
-                        <input type="number" id="interaction" value="10" min="0" required>
+                    <div class="field-group">
+                        <label>Last Interaction (Days)</label>
+                        <input type="number" class="input-control" id="interaction" value="10" min="0" required>
                     </div>
 
                     <button type="submit" class="submit-btn">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Predict Risk
+                        <i class="fa-solid fa-sparkles"></i> Compute Risk Assessment
                     </button>
                 </div>
             </form>
 
-            <!-- Visualization & Analytics Section -->
+            <!-- Real-time Insights Panel -->
             <div class="analytics-card">
-                <div class="spinner" id="spinner"></div>
-                
-                <div id="placeholder" class="placeholder-text">
-                    <i class="fa-solid fa-gauge-high" style="font-size: 3rem; color: #475569; margin-bottom: 1rem;"></i>
-                    <p>Enter user data & hit <b>Predict Risk</b> to get realtime AI insights.</p>
+                <div class="loader" id="loader"></div>
+
+                <div class="empty-state" id="emptyState">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <p>Adjust parameters and click <b>Compute Risk</b> to run predictions.</p>
                 </div>
 
-                <div id="resultBadge" class="result-badge"></div>
-
-                <div id="chartBox" class="chart-container">
-                    <canvas id="probabilityChart"></canvas>
+                <div class="result-container" id="resultContainer">
+                    <div id="statusBadge" class="status-badge"></div>
+                    <div class="chart-box">
+                        <canvas id="gaugeChart"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        let myChart = null;
+        let gaugeChartInstance = null;
 
-        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+        function updateVal(inputId, displayId) {
+            document.getElementById(displayId).innerText = document.getElementById(inputId).value;
+        }
+
+        document.getElementById('churnForm').addEventListener('submit', async function(e) {
             e.preventDefault();
 
-            const spinner = document.getElementById('spinner');
-            const placeholder = document.getElementById('placeholder');
-            const resultBadge = document.getElementById('resultBadge');
-            const chartBox = document.getElementById('chartBox');
+            const loader = document.getElementById('loader');
+            const emptyState = document.getElementById('emptyState');
+            const resultContainer = document.getElementById('resultContainer');
+            const statusBadge = document.getElementById('statusBadge');
 
-            // Toggle Loading Animation
-            placeholder.style.display = 'none';
-            resultBadge.style.display = 'none';
-            chartBox.style.display = 'none';
-            spinner.style.display = 'block';
+            emptyState.style.display = 'none';
+            resultContainer.style.display = 'none';
+            loader.style.display = 'block';
 
-            // Collect Form Data
-            const formData = [
+            const payload = [
                 parseFloat(document.getElementById('age').value),
                 parseInt(document.getElementById('gender').value),
                 parseFloat(document.getElementById('tenure').value),
@@ -410,61 +458,58 @@ HTML_TEMPLATE = """
             ];
 
             try {
-                const response = await fetch('/predict', {
+                const res = await fetch('/predict', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ features: formData })
+                    body: JSON.stringify({ features: payload })
                 });
 
-                const data = await response.json();
-                spinner.style.display = 'none';
+                const data = await res.json();
+                loader.style.display = 'none';
 
                 if (data.error) {
-                    alert('Error: ' + data.error);
-                    placeholder.style.display = 'block';
+                    alert('Server Error: ' + data.error);
+                    emptyState.style.display = 'flex';
                     return;
                 }
 
-                // Render Badge Result
-                resultBadge.style.display = 'inline-block';
+                resultContainer.style.display = 'block';
+
                 if (data.prediction === 1) {
-                    resultBadge.className = 'result-badge churn';
-                    resultBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> High Churn Risk';
+                    statusBadge.className = 'status-badge churn';
+                    statusBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Churn Risk Detected';
                 } else {
-                    resultBadge.className = 'result-badge retain';
-                    resultBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Low Churn Risk';
+                    statusBadge.className = 'status-badge retain';
+                    statusBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Retention Likely';
                 }
 
-                // Render Animated Probability Gauge Chart
-                chartBox.style.display = 'block';
                 renderChart(data.probabilities);
 
             } catch (err) {
-                spinner.style.display = 'none';
-                placeholder.style.display = 'block';
-                alert('An error occurred during prediction.');
+                loader.style.display = 'none';
+                emptyState.style.display = 'flex';
+                alert('Connection error occurred.');
             }
         });
 
-        function renderChart(probabilities) {
-            const ctx = document.getElementById('probabilityChart').getContext('2d');
-            
-            if (myChart) {
-                myChart.destroy();
+        function renderChart(probs) {
+            const ctx = document.getElementById('gaugeChart').getContext('2d');
+            const retainPct = (probs[0] * 100).toFixed(1);
+            const churnPct = (probs[1] * 100).toFixed(1);
+
+            if (gaugeChartInstance) {
+                gaugeChartInstance.destroy();
             }
 
-            const retainProb = (probabilities[0] * 100).toFixed(1);
-            const churnProb = (probabilities[1] * 100).toFixed(1);
-
-            myChart = new Chart(ctx, {
+            gaugeChartInstance = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
                     labels: ['Retain Prob (%)', 'Churn Prob (%)'],
                     datasets: [{
-                        data: [retainProb, churnProb],
-                        backgroundColor: ['#10b981', '#ef4444'],
+                        data: [retainPct, churnPct],
+                        backgroundColor: ['#10b981', '#f43f5e'],
                         borderWidth: 0,
-                        hoverOffset: 6
+                        hoverOffset: 4
                     }]
                 },
                 options: {
@@ -473,22 +518,15 @@ HTML_TEMPLATE = """
                     animation: {
                         animateScale: true,
                         animateRotate: true,
-                        duration: 1200
+                        duration: 1000
                     },
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { color: '#94a3b8', font: { family: 'Inter', size: 12 } }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return ` ${context.label}: ${context.raw}%`;
-                                }
-                            }
+                            labels: { color: '#9ca3af', font: { family: 'Plus Jakarta Sans', size: 12 } }
                         }
                     },
-                    cutout: '70%'
+                    cutout: '75%'
                 }
             });
         }
@@ -498,32 +536,29 @@ HTML_TEMPLATE = """
 """
 
 @app.route('/')
-def home():
+def index():
     return render_template_string(HTML_TEMPLATE)
 
 @app.route('/predict', methods=['POST'])
 def predict():
     if model is None:
-        return jsonify({'error': 'Model fileada_model.pkl not loaded properly.'}), 500
+        return jsonify({'error': 'ada_model.pkl file not loaded.'}), 500
 
     try:
         data = request.get_json()
         features = data.get('features')
-        
-        if not features or len(features) != 10:
-            return jsonify({'error': 'Invalid features vector length.'}), 400
 
-        input_array = np.array([features])
-        
-        # Predict Class & Probability
-        prediction = int(model.predict(input_array)[0])
-        probabilities = model.predict_proba(input_array)[0].tolist()
+        if not features or len(features) != 10:
+            return jsonify({'error': 'Expected array of 10 features.'}), 400
+
+        input_data = np.array([features])
+        prediction = int(model.predict(input_data)[0])
+        probabilities = model.predict_proba(input_data)[0].tolist()
 
         return jsonify({
             'prediction': prediction,
             'probabilities': probabilities
         })
-
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
